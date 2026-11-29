@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SKYFORGE — Sky-Island Physics Workshop</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #17102e; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #f5ead9;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 4px 2px 10px;
+  }
+  header h1 {
+    font-size: 26px; letter-spacing: 2px; color: #ffd97a;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.4);
+  }
+  header p { font-size: 13px; color: #cbb8e8; }
+  header .spacer { flex: 1; }
+  header button, .controls button {
+    background: #2c2148; color: #ffe9b0; border: 1px solid #5a4480;
+    border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+  }
+  header button:hover, .controls button:hover { background: #3a2c60; }
+  #play { background: #7a3b6e; border-color: #a85a96; font-weight: 700; }
+  #stage { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid #4a3568; }
+  canvas { display: block; width: 100%; height: auto; background: #241a4d; }
+  #toolbar {
+    display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px;
+    margin-top: 8px;
+  }
+  #toolbar .part {
+    background: #241a44; border: 1px solid #4a3568; border-radius: 9px;
+    color: #f5ead9; padding: 7px 8px 6px; cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; gap: 1px; min-height: 62px;
+  }
+  #toolbar .part:hover { border-color: #ffd97a; }
+  #toolbar .part.active { border-color: #ffd97a; background: #3a2a5e; box-shadow: 0 0 0 1px #ffd97a; }
+  #toolbar .part.erase.active { border-color: #ff5d7a; box-shadow: 0 0 0 1px #ff5d7a; }
+  #toolbar .key {
+    display: inline-block; background: #17102e; border: 1px solid #5a4480;
+    border-radius: 4px; font-size: 11px; font-weight: 700; color: #ffd97a;
+    padding: 0 5px; align-self: flex-start;
+  }
+  #toolbar .name { font-size: 13px; font-weight: 700; }
+  #toolbar .tip { font-size: 10.5px; line-height: 1.25; color: #b9a4d8; }
+  #panels {
+    display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px;
+    margin-top: 8px;
+  }
+  .panel {
+    background: #20183c; border: 1px solid #4a3568; border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .panel h2 { font-size: 12px; letter-spacing: 1.5px; color: #cbb8e8; margin-bottom: 6px; }
+  #challenges { list-style: none; }
+  #challenges li {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; padding: 2px 0;
+  }
+  #challenges li.done { color: #9be28a; }
+  #challenges .check { font-size: 15px; width: 18px; text-align: center; }
+  #challenges b { font-weight: 700; }
+  #challenges i { display: block; font-style: normal; font-size: 11px; color: #b9a4d8; }
+  #challenges .bar {
+    margin-left: auto; width: 74px; height: 7px; border-radius: 4px;
+    background: #17102e; overflow: hidden; flex: none;
+  }
+  #challenges .bar span { display: block; height: 100%; background: #ffd97a; }
+  .slider-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+  .slider-row label { width: 62px; flex: none; }
+  .slider-row input { flex: 1; accent-color: #ffd97a; }
+  .slider-row output { width: 52px; text-align: right; color: #ffd97a; font-variant-numeric: tabular-nums; }
+  .stats { display: flex; gap: 18px; }
+  .stats div { font-size: 12px; color: #b9a4d8; }
+  .stats b { display: block; font-size: 21px; color: #fff3c4; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 8px; font-size: 11.5px; color: #8d7bb0; text-align: center; }
+  footer b { color: #cbb8e8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SKYFORGE</h1>
+  <p>Sky-island physics workshop — build it, break it, fly it across the chasm.</p>
+  <span class="spacer"></span>
+  <button id="play" type="button">▶ Run (Space)</button>
+  <button id="reset" type="button">↺ Reset</button>
+  <button id="clear" type="button">✕ Clear</button>
+  <button id="mute" type="button">🔊 Sound</button>
+</header>
+
+<div id="stage"><canvas id="game" width="1280" height="720"></canvas></div>
+<div id="toolbar" role="toolbar" aria-label="Build parts"></div>
+
+<div id="panels">
+  <div class="panel">
+    <h2>CHALLENGES</h2>
+    <ul id="challenges"></ul>
+  </div>
+  <div class="panel controls">
+    <h2>SKY CONDITIONS</h2>
+    <div class="slider-row"><label for="wind">Wind</label><input id="wind" type="range" min="-1" max="1" step="0.05" value="0.15"><output id="wind-value">→ 0.15</output></div>
+    <div class="slider-row"><label for="gravity">Gravity</label><input id="gravity" type="range" min="0.3" max="1.8" step="0.05" value="1"><output id="gravity-value">1.00×</output></div>
+  </div>
+  <div class="panel">
+    <h2>WORKSHOP</h2>
+    <div class="stats">
+      <div>Parts<b id="stat-parts">0</b></div>
+      <div>Height<b id="stat-height">0 px</b></div>
+      <div>Best<b id="stat-best">0 px</b></div>
+    </div>
+  </div>
+</div>
+
+<footer><b>1–8</b> pick a part · <b>click</b> place · <b>drag</b> move · <b>wheel</b> / <b>[ ]</b> turn · <b>E</b> erase · <b>Space</b> run / pause · <b>R</b> reset — parts weld where they touch; hard knocks snap welds.</footer>
+
+<script src="vendor/matter.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
